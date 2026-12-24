@@ -1,0 +1,42 @@
+
+const fs = require("fs");
+
+function generateHTML(title, content) {
+  const html = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <title>${title}</title>
+      </head>
+      <body>
+        <h1>${title}</h1>
+        <div id="content">${content}</div>
+
+        <script>
+          const pageData = {
+            title: "${title}",
+            content: "${content}"
+          };
+
+          localStorage.setItem("pageData", pageData);
+
+          function getPageData() {
+            return JSON.parse(localStorage.getItem("pageData"));
+          }
+
+          document.getElementById("content").innerHTML =
+            getPageData().content;
+        </script>
+      </body>
+    </html>
+  `;
+
+  fs.writeFileSync("generated.html", html);
+
+  console.log("HTML file generated successfully!");
+}
+
+const title = process.argv[2] || "My Website";
+const content = process.argv[3] || "Welcome to my website!";
+
+generateHTML(title, content);
