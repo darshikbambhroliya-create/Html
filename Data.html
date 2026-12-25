@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile Preview</title>
+  </head>
+  <body>
+    <header>
+      <h1 id="heading">Welcome</h1>
+      <a id="website-link" target="_blank">Visit Website</a>
+    </header>
+
+    <main>
+      <section id="bio"></section>
+      <p id="status"></p>
+      <button id="save-btn" type="button">Save Preferences</button>
+    </main>
+
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const userName = params.get("name") || "Guest";
+      const userBio = params.get("bio") || "";
+      const website = params.get("website") || "https://example.com";
+
+      // 1. Safe text rendering (good baseline)
+      document.getElementById("heading").textContent = `Welcome, ${userName}`;
+
+      // 2. DOM XSS sink (innerHTML with untrusted query param)
+      document.getElementById("bio").innerHTML = userBio;
+
+      // 3. Unsafe URL scheme (allows javascript:alert(1)) + missing rel="noopener noreferrer"
+      const link = document.getElementById("website-link");
+      link.setAttribute("href", website);
+
+      // 4. Separate JS-string context bug (double quotes / newlines break syntax)
+      const inlineConfig = `{
+        "name": "${userName}",
+        "bio": "${userBio}"
+      }`;
+      const parsedConfig = JSON.parse(inlineConfig);
+
+      // 5. Improper localStorage serialization ([object Object])
+      function savePreferences(prefs) {
+        localStorage.setItem("profilePrefs", prefs);
+        document.getElementById("status").textContent = "Saved!";
+      }
+
+      // 6. Node-only global used inside browser JavaScript
+      const apiBase = process.env.API_BASE_URL || "https://api.example.com";
+
+      document.getElementById("save-btn").addEventListener("click", () => {
+        savePreferences({
+          name: parsedConfig.name,
+          theme: "light",
+          apiBase,
+        });
+      });
+
+      // 7. Second XSS sink via document.write (distinct from innerHTML above)
+      if (params.has("banner")) {
+        document.write(`<div class="banner">${params.get("banner")}</div>`);
+      }
+    </script>
+  </body>
+</html>
